@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bavaria 46 Route Leg Calculator</title>
+  <style>
+    :root {
+      --bg:#07111f; --panel:#0e1b2f; --panel2:#12243d; --text:#edf6ff; --muted:#9eb1c7;
+      --accent:#57c7ff; --good:#46d17d; --warn:#ffd166; --bad:#ff6b6b; --border:rgba(255,255,255,.12);
+    }
+    *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(circle at top,#12345b 0,var(--bg) 42rem);color:var(--text);line-height:1.45}
+    main{width:min(1080px,calc(100% - 28px));margin:0 auto;padding:28px 0 48px} header{margin-bottom:22px} h1{margin:0 0 8px;font-size:clamp(1.8rem,4vw,3rem);letter-spacing:-.04em} h2,h3{margin-top:0}.subtitle,.small{color:var(--muted)}
+    .pill{display:inline-flex;padding:7px 10px;border-radius:999px;background:rgba(87,199,255,.13);color:var(--accent);border:1px solid rgba(87,199,255,.28);font-weight:800;font-size:.9rem;margin-bottom:10px}
+    .topnav{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 0}.topnav a{color:var(--text);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:8px 11px;background:rgba(255,255,255,.05);font-weight:750}.topnav a.active{color:#04101d;background:var(--accent);border-color:transparent}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:840px){.grid{grid-template-columns:1fr}}
+    .form-stack,.result-stack{display:grid;gap:12px}.form-stack > *, .result-stack > *{margin-top:0}.form-stack button{margin-top:2px}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.22)}
+    label{display:block;color:var(--muted);font-size:.92rem;margin:13px 0 6px} input,select,button{width:100%;border:1px solid var(--border);border-radius:12px;background:var(--panel);color:var(--text);padding:11px 12px;font:inherit} button{cursor:pointer;background:linear-gradient(135deg,#1c8ed6,#54c6ff);color:#04101d;border:0;font-weight:850;margin-top:14px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+    .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:720px){.metrics{grid-template-columns:1fr}}
+    .metric{background:rgba(255,255,255,.055);border:1px solid var(--border);border-radius:16px;padding:14px}.metric .label{color:var(--muted);font-size:.86rem;margin-bottom:6px}.value{font-size:clamp(1.5rem,4vw,2.35rem);font-weight:850;letter-spacing:-.04em}.unit{color:var(--muted);font-size:1rem;font-weight:650}
+    .note,.warnbox,.decision{margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--border);color:var(--muted);background:rgba(255,255,255,.045)}.warnbox{border-color:rgba(255,209,102,.45);background:rgba(255,209,102,.1);color:#ffe6a3}.decision{display:grid;gap:8px;background:rgba(87,199,255,.08);border-color:rgba(87,199,255,.28)}.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 9px;font-size:.82rem;font-weight:850;border:1px solid var(--border);white-space:nowrap}.badge-direct{color:var(--accent);background:rgba(87,199,255,.12);border-color:rgba(87,199,255,.3)}.badge-vmg{color:var(--good);background:rgba(70,209,125,.12);border-color:rgba(70,209,125,.32)}.badge-warn{color:var(--warn);background:rgba(255,209,102,.12);border-color:rgba(255,209,102,.32)}.badge-bad{color:#ffd7d7;background:rgba(255,107,107,.13);border-color:rgba(255,107,107,.35)}
+    .heading-viz{width:100%;aspect-ratio:1/1;max-height:360px;margin-top:12px;background:rgba(255,255,255,.035);border:1px solid var(--border);border-radius:18px}.viz-legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;color:var(--muted);font-size:.88rem}.dot{width:10px;height:10px;border-radius:50%;display:inline-block}.dot-wind{background:#ffd166}.dot-direct{background:#57c7ff}.dot-vmg{background:#46d17d}
+    table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{text-align:right;padding:8px 9px;border-bottom:1px solid var(--border)}th:first-child,td:first-child{text-align:left}th{color:var(--muted);background:rgba(255,255,255,.055)}
+    .good{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="pill">Standalone route leg tool · no Node</div>
+    <h1>Route Leg Calculator</h1>
+    <p class="subtitle">Kalkulator jednego odcinka: podaj wiatr, bearing do waypointu i dystans. Narzędzie porówna kurs bezpośredni z kątem VMG i policzy orientacyjne ETA.</p>
+    <nav class="topnav" aria-label="Tools navigation">
+      <a href="index.html">Speed predictor</a>
+      <a class="active" href="route-leg.html">Route leg calculator</a>
+      <a href="route.html">Multi-leg route</a>
+    </nav>
+  </header>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Leg input</h2>
+      <div class="form-stack">
+        <div>
+          <label for="polarProfile">Polar profile</label>
+          <select id="polarProfile">
+            <option value="alvedro">Bavaria Cruiser 46 #401 · ALVEDRO II · ORC 2025 VPP</option>
+            <option value="nikea">Bavaria 46 Cruiser · NIKEA · ORC 2024 certificate</option>
+          </select>
+        </div>
+        <div class="row">
+          <div><label for="lat">Latitude</label><input id="lat" type="number" step="0.0001" placeholder="np. 54.5189"></div>
+          <div><label for="lon">Longitude</label><input id="lon" type="number" step="0.0001" placeholder="np. 18.5305"></div>
+        </div>
+        <div class="row">
+          <button id="useGps" class="secondary" type="button">Use browser position</button>
+          <button id="fetchWeather" type="button">Fetch live weather</button>
+        </div>
+        <div id="weatherStatus" class="note">Live weather: not loaded. Forecast wind is 10 m true wind approximation.</div>
+        <div class="row">
+          <div><label for="tws">TWS [kn]</label><input id="tws" type="number" min="0" step="0.1" value="15"></div>
+          <div><label for="twd">TWD · true wind direction [°]</label><input id="twd" type="number" min="0" max="359" step="1" value="270"></div>
+        </div>
+        <div class="row">
+          <div><label for="bearing">Bearing to waypoint [°]</label><input id="bearing" type="number" min="0" max="359" step="1" value="315"></div>
+          <div><label for="distance">Distance to waypoint [NM]</label><input id="distance" type="number" min="0" step="0.1" value="20"></div>
+        </div>
+        <div class="row">
+          <div><label for="efficiency">Efficiency factor [%]</label><input id="efficiency" type="number" min="1" max="150" step="1" value="100"></div>
+          <div><label for="mode">Goal</label><select id="mode"><option value="fastest">Fastest ETA toward waypoint</option><option value="comfort">Comfort / less aggressive</option></select></div>
+        </div>
+        <button id="calc">Calculate route leg</button>
+      </div>
+      <div class="note" id="polarSourceNote">Wybierz profil polary. To nie jest pełny weather router — to szybki leg decision helper.</div>
+    </div>
+
+    <div class="card">
+      <h2>Result</h2>
+      <div class="result-stack">
+        <div class="note"><span class="badge badge-direct">➡️ Direct OK</span> <span class="badge badge-vmg">✅ VMG better</span> <span class="badge badge-bad">⛔ Direct no-go</span></div>
+        <div id="decisionPanel" class="decision"></div>
+        <svg id="headingViz" class="heading-viz" viewBox="0 0 360 360" role="img" aria-label="Wind, direct course and recommended heading visualization"></svg>
+        <div class="viz-legend"><span><i class="dot dot-wind"></i> Wind from</span><span><i class="dot dot-direct"></i> Direct bearing</span><span><i class="dot dot-vmg"></i> Recommended VMG</span></div>
+        <div class="metrics">
+          <div class="metric"><div class="label">Direct TWA</div><div class="value"><span id="directTwa">—</span> <span class="unit">°</span></div></div>
+          <div class="metric"><div class="label">Direct ETA</div><div class="value"><span id="directEta">—</span> <span class="unit">h</span></div></div>
+          <div class="metric"><div class="label">Recommended</div><div class="value"><span id="recommendedHeading">—</span> <span class="unit">°</span></div></div>
+        </div>
+        <table>
+          <thead><tr><th>Option</th><th>Heading</th><th>TWA</th><th>Boat speed</th><th>VMG to WP</th><th>ETA</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div id="advice" class="warnbox"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const POLAR_PROFILES = {
+  alvedro: {
+    label: 'Bavaria Cruiser 46 #401 · ALVEDRO II · ORC 2025 VPP',
+    source: 'weatherrouting.online #401, based on ORC 2025 VPP for ALVEDRO II, ESP7626, GPH 585.2',
+    data: `TWA/TWS,0,4,6,8,10,12,14,16,20,24
+40.4,0,3.21,4.61,5.71,6.46,6.90,7.12,7.24,7.30,7.24
+40.7,0,3.23,4.64,5.74,6.49,6.92,7.14,7.26,7.32,7.26
+41.2,0,3.27,4.67,5.77,6.52,6.96,7.17,7.29,7.36,7.30
+42.0,0,3.32,4.73,5.83,6.58,7.02,7.23,7.35,7.41,7.36
+43.6,0,3.43,4.85,5.95,6.70,7.13,7.34,7.46,7.52,7.48
+45.7,0,3.58,5.01,6.10,6.85,7.28,7.48,7.60,7.67,7.63
+52.0,0,4.02,5.48,6.57,7.30,7.72,7.91,8.02,8.10,8.09
+60.0,0,4.36,5.86,6.91,7.59,7.98,8.19,8.29,8.39,8.41
+75.0,0,4.62,6.14,7.16,7.81,8.20,8.46,8.63,8.82,8.93
+90.0,0,4.52,6.03,7.10,7.87,8.29,8.56,8.81,9.21,9.44
+110.0,0,4.35,6.02,7.33,8.14,8.63,9.02,9.34,9.77,10.13
+120.0,0,4.25,5.90,7.21,8.06,8.58,9.02,9.45,10.20,10.72
+135.0,0,3.73,5.28,6.61,7.62,8.26,8.73,9.18,10.11,11.29
+142.3,0,3.37,4.85,6.15,7.19,7.93,8.45,8.88,9.73,10.74
+146.2,0,3.22,4.64,5.90,6.96,7.75,8.30,8.72,9.53,10.44
+148.2,0,3.15,4.54,5.77,6.84,7.66,8.23,8.64,9.42,10.29
+150.0,0,3.08,4.44,5.66,6.71,7.58,8.16,8.57,9.33,10.15
+150.5,0,3.06,4.41,5.63,6.67,7.55,8.13,8.54,9.30,10.12
+152.8,0,2.97,4.29,5.48,6.51,7.41,7.98,8.41,9.18,9.96
+157.2,0,2.81,4.06,5.21,6.19,7.15,7.70,8.17,8.94,9.66
+160.3,0,2.69,3.89,5.01,5.97,6.96,7.50,8.00,8.77,9.45
+161.9,0,2.63,3.81,4.91,5.85,6.87,7.40,7.91,8.68,9.34`
+  },
+  nikea: {
+    label: 'Bavaria 46 Cruiser · NIKEA · ORC 2024 certificate',
+    source: 'ORC Club Certificate 0342000344Q, NIKEA GRE-1752, Bavaria 46 Cruiser, VPP 2024 1.00',
+    data: `TWA/TWS,0,6,8,10,12,14,16,20,24
+40.0,0,4.94,5.88,6.61,7.10,7.40,7.53,7.72,7.76
+52.0,0,5.38,6.50,7.30,7.81,8.13,8.31,8.46,8.49
+60.0,0,5.59,6.62,7.42,7.94,8.26,8.46,8.61,8.65
+75.0,0,5.93,6.93,7.72,8.24,8.58,8.78,9.06,9.34
+90.0,0,5.96,7.04,7.87,8.38,8.71,8.94,9.40,9.83
+110.0,0,5.93,7.24,8.06,8.56,8.98,9.34,10.09,10.95
+120.0,0,5.73,7.03,7.94,8.51,8.96,9.40,10.30,11.37
+135.0,0,5.06,6.33,7.30,7.95,8.47,9.00,10.10,11.29
+150.0,0,4.34,5.37,6.16,6.88,7.48,8.02,9.07,10.27
+178.0,0,4.68,5.73,6.71,7.25,7.66,7.87,8.61,9.36`
+  }
+};
+const $=id=>document.getElementById(id);
+function parsePolar(t){const lines=t.trim().split(/\r?\n/);const h=lines[0].split(',');const tws=h.slice(1).map(Number);const twa=[],s=[];for(const line of lines.slice(1)){const c=line.split(',');twa.push(Number(c[0]));s.push(c.slice(1).map(Number));}return{tws,twa,s};}
+let polar=parsePolar(POLAR_PROFILES.alvedro.data);
+function clamp(v,min,max){return Math.min(Math.max(v,min),max)}
+function bounds(vals,v){const x=clamp(v,vals[0],vals[vals.length-1]);for(let i=0;i<vals.length-1;i++){if(x>=vals[i]&&x<=vals[i+1])return[i,i+1,x]}return[vals.length-2,vals.length-1,x]}
+function interp(tws,twa){const [xi,xj,x]=bounds(polar.tws,tws),[yi,yj,y]=bounds(polar.twa,Math.abs(twa));const x1=polar.tws[xi],x2=polar.tws[xj],y1=polar.twa[yi],y2=polar.twa[yj];const q11=polar.s[yi][xi],q21=polar.s[yi][xj],q12=polar.s[yj][xi],q22=polar.s[yj][xj];const tx=(x-x1)/(x2-x1),ty=(y-y1)/(y2-y1);return q11*(1-tx)*(1-ty)+q21*tx*(1-ty)+q12*(1-tx)*ty+q22*tx*ty;}
+function norm360(d){return ((d%360)+360)%360} function angleDiff(a,b){let d=Math.abs(norm360(a)-norm360(b));return d>180?360-d:d} function signedDiff(a,b){let d=norm360(a-b);return d>180?d-360:d} function fmt(v,d=1){return Number.isFinite(v)?v.toFixed(d):'—'} function eta(dist,vmg){return vmg>0?dist/vmg:Infinity}
+function findBest(tws,twd,bearing,eff){let best=null;for(let hdg=0;hdg<360;hdg+=1){const twa=angleDiff(hdg,twd);if(twa<polar.twa[0])continue;const speed=interp(tws,twa)*eff;const off=Math.abs(signedDiff(hdg,bearing));const vmg=speed*Math.cos(off*Math.PI/180);if(vmg<=0)continue;const candidate={hdg,twa,speed,vmg,eta:eta(Number($('distance').value),vmg)};if(!best||candidate.vmg>best.vmg)best=candidate;}return best;}
+function badge(type,label){return `<span class="badge badge-${type}">${label}</span>`}
+function drawHeadingViz(twd,bearing,best){const svg=$('headingViz');svg.innerHTML='';const c=180,r=132;const ns='http://www.w3.org/2000/svg';const el=(n,a={})=>{const x=document.createElementNS(ns,n);Object.entries(a).forEach(([k,v])=>x.setAttribute(k,v));return x};const point=(deg,len=r)=>{const a=(deg-90)*Math.PI/180;return{x:c+Math.cos(a)*len,y:c+Math.sin(a)*len}};svg.appendChild(el('circle',{cx:c,cy:c,r,fill:'none',stroke:'rgba(255,255,255,.15)','stroke-width':1}));[0,90,180,270].forEach(d=>{const p=point(d,r);svg.appendChild(el('line',{x1:c,y1:c,x2:p.x,y2:p.y,stroke:'rgba(255,255,255,.11)','stroke-width':1}));const t=el('text',{x:point(d,r+17).x,y:point(d,r+17).y,fill:'rgba(237,246,255,.65)','font-size':11,'text-anchor':'middle'});t.textContent=`${d}°`;svg.appendChild(t)});const arrow=(deg,color,label,offset=0)=>{const p=point(deg,r-10-offset);svg.appendChild(el('line',{x1:c,y1:c,x2:p.x,y2:p.y,stroke:color,'stroke-width':5,'stroke-linecap':'round'}));svg.appendChild(el('circle',{cx:p.x,cy:p.y,r:7,fill:color}));const text=el('text',{x:point(deg,r-34-offset).x,y:point(deg,r-34-offset).y,fill:color,'font-size':12,'font-weight':800,'text-anchor':'middle'});text.textContent=label;svg.appendChild(text)};arrow(twd,'#ffd166','WIND',0);arrow(bearing,'#57c7ff','DIRECT',18);if(best)arrow(best.hdg,'#46d17d','VMG',36)}
+function row(name,o,type='direct'){if(!o)return `<tr><td>${badge('bad','⛔ No-go')} ${name}</td><td colspan="5">No viable option / no-go zone</td></tr>`;return `<tr><td>${badge(type,type==='vmg'?'✅ Best VMG':'➡️ Direct')} ${name}</td><td>${fmt(o.hdg,0)}°</td><td>${fmt(o.twa,1)}°</td><td>${fmt(o.speed,2)} kn</td><td>${fmt(o.vmg,2)} kn</td><td>${fmt(o.eta,2)} h</td></tr>`}
+function setPolarProfile(profileKey){const profile=POLAR_PROFILES[profileKey]||POLAR_PROFILES.alvedro;$('polarProfile').value=profileKey in POLAR_PROFILES?profileKey:'alvedro';polar=parsePolar(profile.data);$('polarSourceNote').textContent=`${profile.label}. Source: ${profile.source}. To nie jest pełny weather router — to szybki leg decision helper.`;}
+async function fetchOpenMeteoWind(lat,lon){const url=`https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&timezone=auto`;const res=await fetch(url);if(!res.ok)throw new Error(`Weather API error ${res.status}`);const data=await res.json();if(!data.current||data.current.wind_speed_10m==null||data.current.wind_direction_10m==null)throw new Error('Weather response missing wind data');return{speed:Number(data.current.wind_speed_10m),direction:Number(data.current.wind_direction_10m),time:data.current.time||'now'};}
+async function applyLiveWeather(){try{const lat=Number($('lat').value),lon=Number($('lon').value);if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error('Enter latitude and longitude first.');$('weatherStatus').textContent='Fetching live weather...';const wind=await fetchOpenMeteoWind(lat,lon);$('tws').value=wind.speed.toFixed(1);$('twd').value=Math.round(wind.direction);$('weatherStatus').textContent=`Live weather ${wind.time}: TWS ${wind.speed.toFixed(1)} kn, TWD ${Math.round(wind.direction)}°. Source: Open-Meteo forecast wind at 10 m.`;calc();}catch(e){$('weatherStatus').textContent=`Live weather error: ${e.message}. If this page is opened as file://, try running a local server, e.g. python3 -m http.server, then open http://localhost:8000/route-leg.html.`;}}
+function useBrowserPosition(){if(!navigator.geolocation){$('weatherStatus').textContent='Browser geolocation not available.';return;}$('weatherStatus').textContent='Getting browser position...';navigator.geolocation.getCurrentPosition(pos=>{$('lat').value=pos.coords.latitude.toFixed(5);$('lon').value=pos.coords.longitude.toFixed(5);$('weatherStatus').textContent='Position loaded. Click Fetch live weather.';},err=>{$('weatherStatus').textContent=`Position error: ${err.message}`;},{enableHighAccuracy:true,timeout:10000,maximumAge:60000});}
+function calc(){const tws=Number($('tws').value),twd=Number($('twd').value),bearing=Number($('bearing').value),dist=Number($('distance').value),eff=Number($('efficiency').value)/100;const directTwa=angleDiff(bearing,twd);const directSpeed=directTwa>=polar.twa[0]?interp(tws,directTwa)*eff:NaN;const direct=Number.isFinite(directSpeed)?{hdg:bearing,twa:directTwa,speed:directSpeed,vmg:directSpeed,eta:eta(dist,directSpeed)}:null;const best=findBest(tws,twd,bearing,eff);$('directTwa').textContent=fmt(directTwa,1);$('directEta').textContent=direct?fmt(direct.eta,2):'no-go';$('recommendedHeading').textContent=best?fmt(best.hdg,0):'—';$('rows').innerHTML=row('Direct to waypoint',direct,'direct')+row('Best VMG to waypoint',best,'vmg');const gain=best&&direct&&Number.isFinite(direct.eta)?direct.eta-best.eta:0;const decision=!direct&&best?{badge:badge('bad','⛔ Direct no-go'),text:`Sail recommended heading <strong>${fmt(best.hdg,0)}°</strong> first. Direct course is inside no-go zone.`}:best&&gain>0.1?{badge:badge('vmg','✅ VMG better'),text:`Recommended heading <strong>${fmt(best.hdg,0)}°</strong>. Estimated gain vs direct: <strong>${fmt(gain,2)} h</strong>.`}:{badge:badge('direct','➡️ Direct OK'),text:'Direct course looks close to optimal for this simplified model.'};$('decisionPanel').innerHTML=`<div>${decision.badge}</div><div>${decision.text}</div><div class="small">Wind ${fmt(twd,0)}° · Direct ${fmt(bearing,0)}° · Recommended ${best?fmt(best.hdg,0)+'°':'—'}</div>`;$('advice').innerHTML=decision.text;drawHeadingViz(twd,bearing,best);}
+['tws','twd','bearing','distance','efficiency','mode'].forEach(id=>{$(id).addEventListener('input',calc);$(id).addEventListener('change',calc)});$('polarProfile').addEventListener('change',()=>{setPolarProfile($('polarProfile').value);calc();});$('calc').addEventListener('click',calc);$('fetchWeather').addEventListener('click',applyLiveWeather);$('useGps').addEventListener('click',useBrowserPosition);setPolarProfile('alvedro');calc();
+</script>
+</body>
+</html>

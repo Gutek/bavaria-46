@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bavaria 46 Multi-Leg Route Calculator</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIINfQGJ9cUrMXR2otE2M3qUO+O5xSBNj6A=" crossorigin="" />
+  <style>
+    :root{--bg:#07111f;--panel:#0e1b2f;--text:#edf6ff;--muted:#9eb1c7;--accent:#57c7ff;--good:#46d17d;--warn:#ffd166;--bad:#ff6b6b;--border:rgba(255,255,255,.12)}
+    *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(circle at top,#12345b 0,var(--bg) 42rem);color:var(--text);line-height:1.45}main{width:min(1240px,calc(100% - 28px));margin:0 auto;padding:28px 0 48px}header{margin-bottom:22px}h1{margin:0 0 8px;font-size:clamp(1.8rem,4vw,3rem);letter-spacing:-.04em}h2,h3{margin-top:0}.subtitle,.small{color:var(--muted)}
+    .pill{display:inline-flex;padding:7px 10px;border-radius:999px;background:rgba(87,199,255,.13);color:var(--accent);border:1px solid rgba(87,199,255,.28);font-weight:800;font-size:.9rem;margin-bottom:10px}.topnav{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 0}.topnav a{color:var(--text);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:8px 11px;background:rgba(255,255,255,.05);font-weight:750}.topnav a.active{color:#04101d;background:var(--accent);border-color:transparent}
+    .stack{display:grid;gap:16px}.card{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.22)}label{display:block;color:var(--muted);font-size:.92rem;margin:13px 0 6px}input,select,button{width:100%;border:1px solid var(--border);border-radius:12px;background:var(--panel);color:var(--text);padding:10px 11px;font:inherit}button{cursor:pointer;background:linear-gradient(135deg,#1c8ed6,#54c6ff);color:#04101d;border:0;font-weight:850}.secondary{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--border)}.danger{background:rgba(255,107,107,.15);color:#ffd7d7;border:1px solid rgba(255,107,107,.35)}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:860px){.grid{grid-template-columns:1fr}}.row{display:grid;grid-template-columns:repeat(4,1fr) auto;gap:10px;align-items:end}.leg{padding:12px 0;border-bottom:1px solid var(--border)}.leg:first-child{padding-top:0}.leg:last-child{border-bottom:0;padding-bottom:0}@media(max-width:940px){.row{grid-template-columns:1fr 1fr}.row button{grid-column:1/-1}}.toolbar{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:12px;align-items:end}@media(max-width:980px){.toolbar{grid-template-columns:1fr 1fr}}@media(max-width:760px){.toolbar{grid-template-columns:1fr}}
+    .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media(max-width:760px){.metrics{grid-template-columns:1fr 1fr}}.metric{background:rgba(255,255,255,.055);border:1px solid var(--border);border-radius:16px;padding:14px}.metric .label{color:var(--muted);font-size:.86rem;margin-bottom:6px}.value{font-size:clamp(1.35rem,3vw,2.2rem);font-weight:850;letter-spacing:-.04em}.unit{color:var(--muted);font-size:1rem;font-weight:650}.map-preview{width:100%;height:420px;margin-top:12px;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:rgba(255,255,255,.035)}.route-preview{width:100%;min-height:260px;margin-top:12px;background:rgba(255,255,255,.035);border:1px solid var(--border);border-radius:18px}.leaflet-container{background:#0e1b2f}.leaflet-control-attribution{font-size:10px}
+    table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:12px}th,td{text-align:right;padding:8px 9px;border-bottom:1px solid var(--border)}th:first-child,td:first-child{text-align:left}th{color:var(--muted);background:rgba(255,255,255,.055)}.note{margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--border);color:var(--muted);background:rgba(255,255,255,.045)}.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 9px;font-size:.82rem;font-weight:850;border:1px solid var(--border);white-space:nowrap}.badge-direct{color:var(--accent);background:rgba(87,199,255,.12);border-color:rgba(87,199,255,.3)}.badge-vmg{color:var(--good);background:rgba(70,209,125,.12);border-color:rgba(70,209,125,.32)}.badge-warn{color:var(--warn);background:rgba(255,209,102,.12);border-color:rgba(255,209,102,.32)}.badge-bad{color:#ffd7d7;background:rgba(255,107,107,.13);border-color:rgba(255,107,107,.35)}.good{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}.wind-marker{display:grid;place-items:center;transform:translate(-50%,-50%)}.wind-arrow{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:rgba(255,209,102,.92);color:#04101d;border:2px solid rgba(7,17,31,.9);font-size:22px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.35)}.wind-label{margin-top:2px;padding:2px 5px;border-radius:999px;background:rgba(7,17,31,.82);color:#edf6ff;font-size:10px;font-weight:850;white-space:nowrap}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="pill">Mini route workflow · manual multi-leg · no Node</div>
+    <h1>Multi-Leg Route Calculator</h1>
+    <p class="subtitle">Dodaj wiele odcinków ręcznie. Dla każdego legu aplikacja liczy ETA direct, ETA best VMG, rekomendowany heading i sumę dla całej trasy. To jest krok przed importem GPX.</p>
+    <nav class="topnav" aria-label="Tools navigation">
+      <a href="index.html">Speed predictor</a>
+      <a href="route-leg.html">Route leg calculator</a>
+      <a class="active" href="route.html">Multi-leg route</a>
+    </nav>
+  </header>
+
+  <div class="stack">
+  <section class="card">
+    <h2>Route settings</h2>
+    <div class="toolbar">
+      <div><label for="polarProfile">Polar profile</label><select id="polarProfile"><option value="alvedro">Bavaria Cruiser 46 #401 · ALVEDRO II · ORC 2025 VPP</option><option value="nikea">Bavaria 46 Cruiser · NIKEA · ORC 2024 certificate</option></select></div>
+      <div><label for="efficiency">Efficiency factor [%]</label><input id="efficiency" type="number" min="1" max="150" step="1" value="100"></div>
+      <div><label for="routeStartTime">Route start time</label><input id="routeStartTime" type="datetime-local"></div>
+      <div><label>&nbsp;</label><button id="addLeg">Add leg</button></div>
+      <div><label for="lat">Latitude</label><input id="lat" type="number" step="0.0001" placeholder="np. 54.5189"></div>
+      <div><label for="lon">Longitude</label><input id="lon" type="number" step="0.0001" placeholder="np. 18.5305"></div>
+      <div><label>&nbsp;</label><button id="useGps" class="secondary" type="button">Use browser position</button></div>
+      <div><label>&nbsp;</label><button id="fetchWeather" type="button">Fetch weather → all legs</button></div>
+      <div><label>&nbsp;</label><button id="fetchWeatherPerLeg" type="button">Fetch weather per leg</button></div>
+      <div><label for="gpxFile">Import GPX</label><input id="gpxFile" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml"></div>
+    </div>
+    <div id="polarSource" class="note"></div>
+    <div id="weatherStatus" class="note">Live weather: not loaded. Forecast wind is 10 m true wind approximation.</div>
+  </section>
+
+  <section class="card">
+    <h2>Route preview</h2>
+    <div id="mapPreview" class="map-preview" aria-label="OpenStreetMap with OpenSeaMap seamarks overlay"></div>
+    <div class="note">Map: OpenStreetMap base + OpenSeaMap seamarks overlay. Use for planning/preview, not as sole navigation source.</div>
+    <h3 class="small" style="margin-top:14px;">Offline fallback SVG preview</h3>
+    <svg id="routePreview" class="route-preview" viewBox="0 0 900 360" role="img" aria-label="Imported GPX route preview"></svg>
+    <div id="gpxStatus" class="note">GPX not imported yet. Import a route/track to auto-create legs.</div>
+  </section>
+
+  <section class="card">
+    <h2>Legs</h2>
+    <div id="legs"></div>
+    <div class="note">Bearing i TWD są true degrees. Dystans w NM. Best VMG szuka headingu 0–359° maksymalizującego projekcję prędkości w kierunku waypointu.</div>
+  </section>
+
+  <section class="card">
+    <h2>Route summary</h2>
+    <div class="metrics">
+      <div class="metric"><div class="label">Total distance</div><div class="value"><span id="totalDistance">—</span> <span class="unit">NM</span></div></div>
+      <div class="metric"><div class="label">Direct ETA sum</div><div class="value"><span id="totalDirectEta">—</span> <span class="unit">h</span></div></div>
+      <div class="metric"><div class="label">Best VMG ETA sum</div><div class="value"><span id="totalBestEta">—</span> <span class="unit">h</span></div></div>
+      <div class="metric"><div class="label">Estimated gain</div><div class="value"><span id="totalGain">—</span> <span class="unit">h</span></div></div>
+    </div>
+    <div class="note"><span class="badge badge-direct">➡️ Direct OK</span> <span class="badge badge-vmg">✅ VMG better</span> <span class="badge badge-bad">⛔ Direct no-go</span></div>
+    <table>
+      <thead><tr><th>#</th><th>Bearing</th><th>Distance</th><th>TWS</th><th>TWD</th><th>Forecast time</th><th>Direct TWA</th><th>Direct ETA</th><th>Best heading</th><th>Best TWA</th><th>Best ETA</th><th>Weather</th><th>Note</th></tr></thead>
+      <tbody id="summaryRows"></tbody>
+    </table>
+  </section>
+  </div>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+const POLAR_PROFILES={alvedro:{label:'Bavaria Cruiser 46 #401 · ALVEDRO II · ORC 2025 VPP',source:'weatherrouting.online #401, based on ORC 2025 VPP for ALVEDRO II, ESP7626, GPH 585.2',data:`TWA/TWS,0,4,6,8,10,12,14,16,20,24
+40.4,0,3.21,4.61,5.71,6.46,6.90,7.12,7.24,7.30,7.24
+40.7,0,3.23,4.64,5.74,6.49,6.92,7.14,7.26,7.32,7.26
+41.2,0,3.27,4.67,5.77,6.52,6.96,7.17,7.29,7.36,7.30
+42.0,0,3.32,4.73,5.83,6.58,7.02,7.23,7.35,7.41,7.36
+43.6,0,3.43,4.85,5.95,6.70,7.13,7.34,7.46,7.52,7.48
+45.7,0,3.58,5.01,6.10,6.85,7.28,7.48,7.60,7.67,7.63
+52.0,0,4.02,5.48,6.57,7.30,7.72,7.91,8.02,8.10,8.09
+60.0,0,4.36,5.86,6.91,7.59,7.98,8.19,8.29,8.39,8.41
+75.0,0,4.62,6.14,7.16,7.81,8.20,8.46,8.63,8.82,8.93
+90.0,0,4.52,6.03,7.10,7.87,8.29,8.56,8.81,9.21,9.44
+110.0,0,4.35,6.02,7.33,8.14,8.63,9.02,9.34,9.77,10.13
+120.0,0,4.25,5.90,7.21,8.06,8.58,9.02,9.45,10.20,10.72
+135.0,0,3.73,5.28,6.61,7.62,8.26,8.73,9.18,10.11,11.29
+142.3,0,3.37,4.85,6.15,7.19,7.93,8.45,8.88,9.73,10.74
+146.2,0,3.22,4.64,5.90,6.96,7.75,8.30,8.72,9.53,10.44
+148.2,0,3.15,4.54,5.77,6.84,7.66,8.23,8.64,9.42,10.29
+150.0,0,3.08,4.44,5.66,6.71,7.58,8.16,8.57,9.33,10.15
+150.5,0,3.06,4.41,5.63,6.67,7.55,8.13,8.54,9.30,10.12
+152.8,0,2.97,4.29,5.48,6.51,7.41,7.98,8.41,9.18,9.96
+157.2,0,2.81,4.06,5.21,6.19,7.15,7.70,8.17,8.94,9.66
+160.3,0,2.69,3.89,5.01,5.97,6.96,7.50,8.00,8.77,9.45
+161.9,0,2.63,3.81,4.91,5.85,6.87,7.40,7.91,8.68,9.34`},nikea:{label:'Bavaria 46 Cruiser · NIKEA · ORC 2024 certificate',source:'ORC Club Certificate 0342000344Q, NIKEA GRE-1752, Bavaria 46 Cruiser, VPP 2024 1.00',data:`TWA/TWS,0,6,8,10,12,14,16,20,24
+40.0,0,4.94,5.88,6.61,7.10,7.40,7.53,7.72,7.76
+52.0,0,5.38,6.50,7.30,7.81,8.13,8.31,8.46,8.49
+60.0,0,5.59,6.62,7.42,7.94,8.26,8.46,8.61,8.65
+75.0,0,5.93,6.93,7.72,8.24,8.58,8.78,9.06,9.34
+90.0,0,5.96,7.04,7.87,8.38,8.71,8.94,9.40,9.83
+110.0,0,5.93,7.24,8.06,8.56,8.98,9.34,10.09,10.95
+120.0,0,5.73,7.03,7.94,8.51,8.96,9.40,10.30,11.37
+135.0,0,5.06,6.33,7.30,7.95,8.47,9.00,10.10,11.29
+150.0,0,4.34,5.37,6.16,6.88,7.48,8.02,9.07,10.27
+178.0,0,4.68,5.73,6.71,7.25,7.66,7.87,8.61,9.36`}};
+const $=id=>document.getElementById(id);let polar=null;let legId=0;let routeMap=null;let routeLayer=null;let forecastLayer=null;const hourlyForecastCache=new Map();
+function initMap(){if(routeMap)return;if(typeof L==='undefined'){$('gpxStatus').textContent='Leaflet map library not loaded. SVG fallback still works. Try running via local server with internet access.';return;}routeMap=L.map('mapPreview').setView([54.5,18.5],8);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(routeMap);L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenSeaMap contributors'}).addTo(routeMap);}
+function renderRouteMap(points){if(typeof L==='undefined')return;initMap();if(routeLayer){routeMap.removeLayer(routeLayer);routeLayer=null;}if(!points||points.length<2)return;const latLngs=points.map(p=>[p.lat,p.lon]);routeLayer=L.layerGroup([L.polyline(latLngs,{color:'#57c7ff',weight:4,opacity:.95}),L.circleMarker(latLngs[0],{radius:7,color:'#46d17d',fillColor:'#46d17d',fillOpacity:1}),L.circleMarker(latLngs[latLngs.length-1],{radius:7,color:'#ff6b6b',fillColor:'#ff6b6b',fillOpacity:1})]).addTo(routeMap);routeMap.fitBounds(latLngs,{padding:[24,24]});setTimeout(()=>routeMap.invalidateSize(),100);}
+function parsePolar(t){const lines=t.trim().split(/\r?\n/);const h=lines[0].split(/[;,\t ]+/).filter(Boolean);const tws=h.slice(1).map(Number);const twa=[],s=[];for(const line of lines.slice(1)){const c=line.split(/[;,\t ]+/).filter(Boolean);twa.push(Number(c[0]));s.push(c.slice(1).map(Number));}return{tws,twa,s}}
+function setPolarProfile(k){const p=POLAR_PROFILES[k]||POLAR_PROFILES.alvedro;$('polarProfile').value=k in POLAR_PROFILES?k:'alvedro';polar=parsePolar(p.data);$('polarSource').textContent=`${p.label}. Source: ${p.source}.`}
+async function fetchOpenMeteoWind(lat,lon){const url=`https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&timezone=auto`;const res=await fetch(url);if(!res.ok)throw new Error(`Weather API error ${res.status}`);const data=await res.json();if(!data.current||data.current.wind_speed_10m==null||data.current.wind_direction_10m==null)throw new Error('Weather response missing wind data');return{speed:Number(data.current.wind_speed_10m),direction:Number(data.current.wind_direction_10m),time:data.current.time||'now'};}
+async function fetchOpenMeteoHourlyWind(lat,lon){const url=`https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&timezone=auto&forecast_days=7`;const res=await fetch(url);if(!res.ok)throw new Error(`Weather API error ${res.status}`);const data=await res.json();if(!data.hourly||!data.hourly.time||!data.hourly.wind_speed_10m||!data.hourly.wind_direction_10m)throw new Error('Weather response missing hourly wind data');return data.hourly;}
+function parseRouteStart(){const raw=$('routeStartTime').value;if(raw){const d=new Date(raw);if(!Number.isNaN(d.getTime()))return d;}return new Date();}
+function setDefaultRouteStart(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('routeStartTime').value=d.toISOString().slice(0,16);}
+function nearestHourlyWind(hourly,targetDate){const target=targetDate.getTime();let bestIndex=-1,bestDelta=Infinity;for(let i=0;i<hourly.time.length;i++){const t=new Date(hourly.time[i]).getTime();const delta=Math.abs(t-target);if(delta<bestDelta){bestDelta=delta;bestIndex=i;}}if(bestIndex<0||hourly.wind_speed_10m[bestIndex]==null||hourly.wind_direction_10m[bestIndex]==null)throw new Error('No matching hourly forecast wind found.');return{speed:Number(hourly.wind_speed_10m[bestIndex]),direction:Number(hourly.wind_direction_10m[bestIndex]),time:hourly.time[bestIndex],deltaHours:bestDelta/3600000};}
+function legForecastTargetTime(startDate,cumulativeHours,legEtaHours){const midHours=cumulativeHours+(Number.isFinite(legEtaHours)?legEtaHours/2:0);return new Date(startDate.getTime()+midHours*3600000);}
+function renderForecastMapMarkers(legs){if(typeof L==='undefined')return;initMap();if(forecastLayer){routeMap.removeLayer(forecastLayer);forecastLayer=null;}const markers=legs.filter(leg=>Number.isFinite(Number(leg.dataset.midLat))&&Number.isFinite(Number(leg.dataset.midLon))&&leg.dataset.weatherTime).map((leg,i)=>{const lat=Number(leg.dataset.midLat),lon=Number(leg.dataset.midLon);const speed=leg.querySelector('.tws').value,direction=leg.querySelector('.twd').value;return L.circleMarker([lat,lon],{radius:6,color:'#ffd166',fillColor:'#ffd166',fillOpacity:.9,weight:2}).bindPopup(`Leg ${i+1}<br>Forecast: ${leg.dataset.weatherTime}<br>Wind: ${speed} kn from ${direction}°`);});if(markers.length)forecastLayer=L.layerGroup(markers).addTo(routeMap);}
+async function applyLiveWeatherToAll(){try{const lat=Number($('lat').value),lon=Number($('lon').value);if(!Number.isFinite(lat)||!Number.isFinite(lon))throw new Error('Enter latitude and longitude first.');$('weatherStatus').textContent='Fetching live weather...';const wind=await fetchOpenMeteoWind(lat,lon);document.querySelectorAll('.leg').forEach(leg=>{leg.querySelector('.tws').value=wind.speed.toFixed(1);leg.querySelector('.twd').value=Math.round(wind.direction);leg.dataset.weatherSource='single-position';leg.dataset.weatherTime=wind.time;});$('weatherStatus').textContent=`Live weather ${wind.time}: applied TWS ${wind.speed.toFixed(1)} kn, TWD ${Math.round(wind.direction)}° to all legs. Source: Open-Meteo forecast wind at 10 m.`;calculate();}catch(e){$('weatherStatus').textContent=`Live weather error: ${e.message}`;}}
+async function applyWeatherPerLeg(){const legs=[...document.querySelectorAll('.leg')];const gpxLegs=legs.filter(leg=>Number.isFinite(Number(leg.dataset.midLat))&&Number.isFinite(Number(leg.dataset.midLon)));if(!gpxLegs.length){$('weatherStatus').textContent='Time-aware weather per leg requires GPX-imported legs with midpoint coordinates.';return;}try{const start=parseRouteStart();$('weatherStatus').textContent=`Fetching hourly forecast for ${gpxLegs.length} leg midpoint(s), start ${start.toLocaleString()}...`;let ok=0,cumulativeBestHours=0;const eff=Number($('efficiency').value)/100;for(let i=0;i<gpxLegs.length;i++){const leg=gpxLegs[i];const bearing=Number(leg.querySelector('.bearing').value),distance=Number(leg.querySelector('.distance').value);const seedTws=Number(leg.querySelector('.tws').value),seedTwd=Number(leg.querySelector('.twd').value);const seedBest=findBest(seedTws,seedTwd,bearing,distance,eff);const targetTime=legForecastTargetTime(start,cumulativeBestHours,seedBest?.eta);const hourly=await fetchOpenMeteoHourlyWind(Number(leg.dataset.midLat),Number(leg.dataset.midLon));const wind=nearestHourlyWind(hourly,targetTime);leg.querySelector('.tws').value=wind.speed.toFixed(1);leg.querySelector('.twd').value=Math.round(wind.direction);leg.dataset.weatherSource='eta-forecast';leg.dataset.weatherTime=wind.time;leg.dataset.weatherTargetTime=targetTime.toISOString();leg.dataset.weatherDeltaHours=wind.deltaHours.toFixed(2);const updatedBest=findBest(wind.speed,wind.direction,bearing,distance,eff);if(updatedBest&&Number.isFinite(updatedBest.eta))cumulativeBestHours+=updatedBest.eta;else if(seedBest&&Number.isFinite(seedBest.eta))cumulativeBestHours+=seedBest.eta;ok++;$('weatherStatus').textContent=`Loaded forecast ${ok}/${gpxLegs.length}: leg ${i+1} @ ${wind.time}, TWS ${wind.speed.toFixed(1)} kn, TWD ${Math.round(wind.direction)}°`;await new Promise(resolve=>setTimeout(resolve,120));}calculate();renderForecastMapMarkers(gpxLegs);$('weatherStatus').textContent=`Time-aware forecast loaded for ${ok}/${gpxLegs.length} GPX leg(s). Forecast hour is chosen near each leg midpoint ETA from route start. Source: Open-Meteo hourly 10 m wind.`;}catch(e){$('weatherStatus').textContent=`Weather per leg error: ${e.message}`;}}
+function useBrowserPosition(){if(!navigator.geolocation){$('weatherStatus').textContent='Browser geolocation not available.';return;}$('weatherStatus').textContent='Getting browser position...';navigator.geolocation.getCurrentPosition(pos=>{$('lat').value=pos.coords.latitude.toFixed(5);$('lon').value=pos.coords.longitude.toFixed(5);$('weatherStatus').textContent='Position loaded. Click Fetch weather → all legs.';},err=>{$('weatherStatus').textContent=`Position error: ${err.message}`;},{enableHighAccuracy:true,timeout:10000,maximumAge:60000});}
+function clamp(v,min,max){return Math.min(Math.max(v,min),max)}function bounds(vals,v){const x=clamp(v,vals[0],vals[vals.length-1]);for(let i=0;i<vals.length-1;i++){if(x>=vals[i]&&x<=vals[i+1])return[i,i+1,x]}return[vals.length-2,vals.length-1,x]}function interp(tws,twa){const[xi,xj,x]=bounds(polar.tws,tws),[yi,yj,y]=bounds(polar.twa,Math.abs(twa));const x1=polar.tws[xi],x2=polar.tws[xj],y1=polar.twa[yi],y2=polar.twa[yj];const q11=polar.s[yi][xi],q21=polar.s[yi][xj],q12=polar.s[yj][xi],q22=polar.s[yj][xj];const tx=(x-x1)/(x2-x1),ty=(y-y1)/(y2-y1);return q11*(1-tx)*(1-ty)+q21*tx*(1-ty)+q12*(1-tx)*ty+q22*tx*ty}
+function norm360(d){return((d%360)+360)%360}function angleDiff(a,b){let d=Math.abs(norm360(a)-norm360(b));return d>180?360-d:d}function signedDiff(a,b){let d=norm360(a-b);return d>180?d-360:d}function fmt(v,d=1){return Number.isFinite(v)?v.toFixed(d):'—'}function eta(dist,vmg){return vmg>0?dist/vmg:Infinity}
+function badge(type,label){return `<span class="badge badge-${type}">${label}</span>`}
+function findBest(tws,twd,bearing,dist,eff){let best=null;for(let hdg=0;hdg<360;hdg+=1){const twa=angleDiff(hdg,twd);if(twa<polar.twa[0])continue;const speed=interp(tws,twa)*eff;const off=Math.abs(signedDiff(hdg,bearing));const vmg=speed*Math.cos(off*Math.PI/180);if(vmg<=0)continue;const c={hdg,twa,speed,vmg,eta:eta(dist,vmg)};if(!best||c.vmg>best.vmg)best=c}return best}
+function haversineNm(a,b){const R=3440.065;const toRad=d=>d*Math.PI/180;const dLat=toRad(b.lat-a.lat),dLon=toRad(b.lon-a.lon);const lat1=toRad(a.lat),lat2=toRad(b.lat);const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function bearingDeg(a,b){const toRad=d=>d*Math.PI/180,toDeg=r=>r*180/Math.PI;const lat1=toRad(a.lat),lat2=toRad(b.lat),dLon=toRad(b.lon-a.lon);const y=Math.sin(dLon)*Math.cos(lat2);const x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dLon);return (toDeg(Math.atan2(y,x))+360)%360}
+function clearLegs(){document.querySelectorAll('.leg').forEach(el=>el.remove())}
+function midpoint(a,b){return{lat:(a.lat+b.lat)/2,lon:(a.lon+b.lon)/2}}
+function addLeg(values={}){legId++;const div=document.createElement('div');div.className='row leg';div.dataset.id=legId;if(values.start&&values.end){const mid=values.midpoint||midpoint(values.start,values.end);div.dataset.startLat=values.start.lat;div.dataset.startLon=values.start.lon;div.dataset.endLat=values.end.lat;div.dataset.endLon=values.end.lon;div.dataset.midLat=mid.lat;div.dataset.midLon=mid.lon;}div.innerHTML=`<div><label>Bearing [°]</label><input class="bearing" type="number" min="0" max="359" step="1" value="${values.bearing??315}"></div><div><label>Distance [NM]</label><input class="distance" type="number" min="0" step="0.1" value="${values.distance??20}"></div><div><label>TWS [kn]</label><input class="tws" type="number" min="0" step="0.1" value="${values.tws??15}"></div><div><label>TWD [°]</label><input class="twd" type="number" min="0" max="359" step="1" value="${values.twd??270}"></div><button class="danger remove" type="button">Remove</button>`;$('legs').appendChild(div);div.querySelectorAll('input').forEach(i=>i.addEventListener('input',calculate));div.querySelector('.remove').addEventListener('click',()=>{div.remove();calculate()});calculate()}
+function legValues(){return[...document.querySelectorAll('.leg')].map((el,i)=>({idx:i+1,bearing:Number(el.querySelector('.bearing').value),distance:Number(el.querySelector('.distance').value),tws:Number(el.querySelector('.tws').value),twd:Number(el.querySelector('.twd').value)}))}
+function parseGpxPoints(xmlText){const doc=new DOMParser().parseFromString(xmlText,'application/xml');if(doc.querySelector('parsererror'))throw new Error('Invalid GPX/XML file.');const nodes=[...doc.querySelectorAll('rtept')];const pts=(nodes.length?nodes:[...doc.querySelectorAll('trkpt')]).map(n=>({lat:Number(n.getAttribute('lat')),lon:Number(n.getAttribute('lon'))})).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));if(pts.length<2)throw new Error('GPX must contain at least two rtept or trkpt points.');return pts}
+function drawRoutePreview(points){const svg=$('routePreview');svg.innerHTML='';const ns='http://www.w3.org/2000/svg';const el=(n,a={})=>{const x=document.createElementNS(ns,n);Object.entries(a).forEach(([k,v])=>x.setAttribute(k,v));return x};if(!points||points.length<2){const t=el('text',{x:450,y:180,fill:'rgba(237,246,255,.6)','font-size':18,'text-anchor':'middle'});t.textContent='Import GPX to preview route';svg.appendChild(t);return}const minLat=Math.min(...points.map(p=>p.lat)),maxLat=Math.max(...points.map(p=>p.lat)),minLon=Math.min(...points.map(p=>p.lon)),maxLon=Math.max(...points.map(p=>p.lon));const pad=30,w=900,h=360;const x=p=>pad+(p.lon-minLon)/((maxLon-minLon)||1)*(w-2*pad);const y=p=>h-pad-(p.lat-minLat)/((maxLat-minLat)||1)*(h-2*pad);const path=points.map((p,i)=>`${i?'L':'M'} ${x(p).toFixed(1)} ${y(p).toFixed(1)}`).join(' ');svg.appendChild(el('path',{d:path,fill:'none',stroke:'#57c7ff','stroke-width':4,'stroke-linecap':'round','stroke-linejoin':'round'}));points.forEach((p,i)=>{svg.appendChild(el('circle',{cx:x(p),cy:y(p),r:i===0||i===points.length-1?6:3,fill:i===0?'#46d17d':i===points.length-1?'#ff6b6b':'#edf6ff'}))})}
+async function importGpxFile(file){try{if(!file)throw new Error('No file selected.');const text=await file.text();const points=parseGpxPoints(text);clearLegs();for(let i=0;i<points.length-1;i++){addLeg({bearing:bearingDeg(points[i],points[i+1]).toFixed(0),distance:haversineNm(points[i],points[i+1]).toFixed(2),tws:15,twd:270,start:points[i],end:points[i+1],midpoint:midpoint(points[i],points[i+1])})}drawRoutePreview(points);renderRouteMap(points);$('gpxStatus').textContent=`Imported ${file.name}: ${points.length} points → ${points.length-1} legs. Fill/fetch weather next.`;calculate();}catch(e){$('gpxStatus').textContent=`GPX import error: ${e.message}`;}}
+function calculate(){const eff=Number($('efficiency').value)/100;let totalDist=0,totalDirect=0,totalBest=0;const rows=[];for(const leg of legValues()){totalDist+=leg.distance;const directTwa=angleDiff(leg.bearing,leg.twd);const directSpeed=directTwa>=polar.twa[0]?interp(leg.tws,directTwa)*eff:NaN;const directEta=Number.isFinite(directSpeed)?eta(leg.distance,directSpeed):Infinity;const best=findBest(leg.tws,leg.twd,leg.bearing,leg.distance,eff);if(Number.isFinite(directEta))totalDirect+=directEta;else totalDirect=Infinity;if(best)totalBest+=best.eta;else totalBest=Infinity;const note=!Number.isFinite(directEta)?badge('bad','⛔ Direct no-go'):best&&Number.isFinite(directEta)&&directEta-best.eta>0.1?badge('vmg','✅ VMG better'):badge('direct','➡️ Direct OK');const el=document.querySelectorAll('.leg')[leg.idx-1];const weatherBadge=el?.dataset.weatherSource==='eta-forecast'?badge('vmg','🕒 ETA forecast'):el?.dataset.weatherSource==='midpoint'?badge('vmg','📍 Midpoint'):el?.dataset.weatherSource==='single-position'?badge('warn','📌 Shared'):'—';const forecastTime=el?.dataset.weatherTime?`${el.dataset.weatherTime}${el.dataset.weatherDeltaHours?`<br><span class="small">±${fmt(Number(el.dataset.weatherDeltaHours),1)}h</span>`:''}`:'—';rows.push(`<tr><td>${leg.idx}</td><td>${fmt(leg.bearing,0)}°</td><td>${fmt(leg.distance,1)}</td><td>${fmt(leg.tws,1)}</td><td>${fmt(leg.twd,0)}°</td><td>${forecastTime}</td><td>${fmt(directTwa,1)}°</td><td>${Number.isFinite(directEta)?fmt(directEta,2):'no-go'}</td><td>${best?badge('vmg',fmt(best.hdg,0)+'°'):'—'}</td><td>${best?fmt(best.twa,1)+'°':'—'}</td><td>${best?fmt(best.eta,2):'—'}</td><td>${weatherBadge}</td><td>${note}</td></tr>`)}$('summaryRows').innerHTML=rows.join('');$('totalDistance').textContent=fmt(totalDist,1);$('totalDirectEta').textContent=Number.isFinite(totalDirect)?fmt(totalDirect,2):'no-go';$('totalBestEta').textContent=Number.isFinite(totalBest)?fmt(totalBest,2):'—';$('totalGain').textContent=Number.isFinite(totalDirect)&&Number.isFinite(totalBest)?fmt(totalDirect-totalBest,2):'—'}
+$('addLeg').addEventListener('click',()=>addLeg());$('polarProfile').addEventListener('change',()=>{setPolarProfile($('polarProfile').value);calculate()});$('efficiency').addEventListener('input',calculate);$('efficiency').addEventListener('change',calculate);$('routeStartTime').addEventListener('change',calculate);$('fetchWeather').addEventListener('click',applyLiveWeatherToAll);$('fetchWeatherPerLeg').addEventListener('click',applyWeatherPerLeg);$('useGps').addEventListener('click',useBrowserPosition);$('gpxFile').addEventListener('change',event=>importGpxFile(event.target.files[0]));setPolarProfile('alvedro');setDefaultRouteStart();drawRoutePreview([]);initMap();addLeg({bearing:315,distance:20,tws:15,twd:270});addLeg({bearing:20,distance:14,tws:12,twd:285});
+</script>
+</body>
+</html>

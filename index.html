@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bavaria 46 Speed Predictor</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: #0e1b2f;
+      --panel-2: #12243d;
+      --text: #edf6ff;
+      --muted: #9eb1c7;
+      --accent: #57c7ff;
+      --good: #46d17d;
+      --warn: #ffd166;
+      --bad: #ff6b6b;
+      --border: rgba(255,255,255,.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #12345b 0, var(--bg) 42rem);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    main {
+      width: min(1120px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 28px 0 48px;
+    }
+
+    header {
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.8rem, 4vw, 3.2rem);
+      letter-spacing: -0.04em;
+    }
+
+    h2, h3 { margin-top: 0; }
+
+    .subtitle {
+      color: var(--muted);
+      max-width: 850px;
+      margin: 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.22);
+      backdrop-filter: blur(8px);
+    }
+
+    label {
+      display: block;
+      color: var(--muted);
+      font-size: .92rem;
+      margin: 14px 0 6px;
+    }
+
+    input, select, textarea, button {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+      color: var(--text);
+      padding: 11px 12px;
+      font: inherit;
+    }
+
+    textarea {
+      min-height: 230px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: .88rem;
+      resize: vertical;
+    }
+
+    button {
+      cursor: pointer;
+      background: linear-gradient(135deg, #1c8ed6, #54c6ff);
+      color: #04101d;
+      border: 0;
+      font-weight: 800;
+      margin-top: 14px;
+    }
+
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .row { grid-template-columns: 1fr; }
+    }
+
+    .result-main {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 680px) {
+      .result-main { grid-template-columns: 1fr; }
+    }
+
+    .metric {
+      background: rgba(255,255,255,.055);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .metric .label {
+      color: var(--muted);
+      font-size: .86rem;
+      margin-bottom: 6px;
+    }
+
+    .metric .value {
+      font-size: clamp(1.5rem, 4vw, 2.4rem);
+      font-weight: 850;
+      letter-spacing: -0.04em;
+    }
+
+    .unit {
+      color: var(--muted);
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .topnav {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 12px 0 0;
+    }
+
+    .topnav a {
+      color: var(--text);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 11px;
+      background: rgba(255,255,255,.05);
+      font-weight: 750;
+    }
+
+    .topnav a.active {
+      color: #04101d;
+      background: var(--accent);
+      border-color: transparent;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(87,199,255,.13);
+      color: var(--accent);
+      border: 1px solid rgba(87,199,255,.28);
+      font-weight: 700;
+      font-size: .9rem;
+    }
+
+    .note, .error {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: rgba(255,255,255,.045);
+    }
+
+    .error {
+      color: #ffd7d7;
+      border-color: rgba(255,107,107,.45);
+      background: rgba(255,107,107,.11);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 12px;
+      font-size: .92rem;
+    }
+
+    th, td {
+      text-align: right;
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); background: rgba(255,255,255,.055); }
+    tr:last-child td { border-bottom: 0; }
+
+    .polar-chart-wrap {
+      margin: 16px 0;
+      display: grid;
+      grid-template-columns: minmax(260px, 420px) 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    @media (max-width: 760px) {
+      .polar-chart-wrap { grid-template-columns: 1fr; }
+    }
+
+    .polar-chart {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: rgba(255,255,255,.035);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+    }
+
+    .legend-list {
+      display: grid;
+      gap: 9px;
+      color: var(--muted);
+      font-size: .92rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .swatch {
+      width: 22px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .vmg-finder {
+      margin: 16px 0;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: rgba(255,255,255,.04);
+    }
+
+    .vmg-result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .vmg-result-grid { grid-template-columns: 1fr; }
+    }
+
+    .small { color: var(--muted); font-size: .9rem; }
+    .good { color: var(--good); }
+    .warn { color: var(--warn); }
+    .bad { color: var(--bad); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="pill">Sprint 1 · Vanilla HTML + JS · no build</div>
+      <h1>Bavaria 46 Speed Predictor</h1>
+      <p class="subtitle">
+        Prosty kalkulator: podaj TWS i TWA, a aplikacja zwróci oczekiwaną prędkość z polary.
+        Dodatkowo, dla znanego TWS znajdzie kąt maksymalnej prędkości oraz najlepsze kąty VMG pod wiatr i z wiatrem.
+      </p>
+      <nav class="topnav" aria-label="Tools navigation">
+        <a class="active" href="index.html">Speed predictor</a>
+        <a href="route-leg.html">Route leg calculator</a>
+        <a href="route.html">Multi-leg route</a>
+      </nav>
+    </header>
+
+    <section class="grid">
+      <div class="card">
+        <h2>Wejście</h2>
+        <label for="polarProfile">Polar profile</label>
+        <select id="polarProfile">
+          <option value="alvedro">Bavaria Cruiser 46 #401 · ALVEDRO II · ORC 2025 VPP</option>
+          <option value="nikea">Bavaria 46 Cruiser · NIKEA · ORC 2024 certificate</option>
+        </select>
+
+        <div class="row">
+          <div>
+            <label for="tws">TWS · True Wind Speed [kn]</label>
+            <input id="tws" type="number" min="0" step="0.1" value="15" />
+          </div>
+          <div>
+            <label for="twa">TWA · True Wind Angle [°]</label>
+            <input id="twa" type="number" min="0" max="180" step="0.1" value="60" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="actualSpeed">Aktualna prędkość, opcjonalnie [kn]</label>
+            <input id="actualSpeed" type="number" min="0" step="0.1" placeholder="np. 7.2" />
+          </div>
+          <div>
+            <label for="efficiency">Efficiency factor [%]</label>
+            <input id="efficiency" type="number" min="1" max="150" step="1" value="100" />
+          </div>
+        </div>
+
+        <label for="mode">Tryb optymalnego kąta</label>
+        <select id="mode">
+          <option value="all">Pokaż wszystkie: max speed + VMG up/down</option>
+          <option value="speed">Tylko maksymalna prędkość</option>
+          <option value="upwind">Tylko najlepszy VMG pod wiatr</option>
+          <option value="downwind">Tylko najlepszy VMG z wiatrem</option>
+        </select>
+
+        <button id="calculateBtn">Oblicz</button>
+        <button id="resetBtn" class="secondary">Przywróć wybrany profil ORC</button>
+
+        <div class="note">
+          <strong>Źródło polary:</strong> wybierz jeden z dwóch profili: ALVEDRO II #401 / ORC 2025 VPP z weatherrouting.online albo NIKEA / ORC 2024 certificate.
+          Profile są dobrymi punktami odniesienia dla Bavaria 46/Cruiser 46, ale idealnie docelowo użyć certyfikatu konkretnego egzemplarza.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Wynik</h2>
+        <div id="error" class="error hidden"></div>
+        <div id="results">
+          <div class="result-main">
+            <div class="metric">
+              <div class="label">Target speed</div>
+              <div class="value"><span id="targetSpeed">—</span> <span class="unit">kn</span></div>
+            </div>
+            <div class="metric">
+              <div class="label">Performance</div>
+              <div class="value"><span id="performance">—</span> <span class="unit">%</span></div>
+            </div>
+            <div class="metric">
+              <div class="label">VMG z podanego TWA</div>
+              <div class="value"><span id="vmg">—</span> <span class="unit">kn</span></div>
+            </div>
+          </div>
+
+          <h3>360° spider web polar diagram</h3>
+          <div class="polar-chart-wrap">
+            <svg id="polarChart" class="polar-chart" viewBox="0 0 420 420" role="img" aria-label="Polar spider web diagram"></svg>
+            <div class="legend-list" id="polarLegend"></div>
+          </div>
+
+          <div class="vmg-finder">
+            <h3>VMG angle finder</h3>
+            <p class="small">Enter wind speed to find the optimal upwind/downwind angle for best VMG (Velocity Made Good).</p>
+            <div class="row">
+              <div>
+                <label for="vmgTws">Wind speed / TWS [kn]</label>
+                <input id="vmgTws" type="number" min="0" step="0.1" value="15" />
+              </div>
+              <div>
+                <label for="vmgGoal">Goal</label>
+                <select id="vmgGoal">
+                  <option value="upwind">Best upwind VMG</option>
+                  <option value="downwind">Best downwind VMG</option>
+                  <option value="both">Show both</option>
+                </select>
+              </div>
+            </div>
+            <div class="vmg-result-grid">
+              <div class="metric">
+                <div class="label">Optimal upwind</div>
+                <div class="value"><span id="vmgUpwindAngle">—</span> <span class="unit">°</span></div>
+                <div class="small" id="vmgUpwindDetails">—</div>
+              </div>
+              <div class="metric">
+                <div class="label">Optimal downwind</div>
+                <div class="value"><span id="vmgDownwindAngle">—</span> <span class="unit">°</span></div>
+                <div class="small" id="vmgDownwindDetails">—</div>
+              </div>
+            </div>
+          </div>
+
+          <h3>Optimal angle table for dashboard TWS</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Cel</th>
+                <th>TWA</th>
+                <th>Speed</th>
+                <th>VMG</th>
+              </tr>
+            </thead>
+            <tbody id="optimalRows"></tbody>
+          </table>
+
+          <div id="advice" class="note"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:16px;">
+      <h2>Polara CSV/POL/TXT</h2>
+      <p class="small">
+        Format: pierwszy wiersz to wartości TWS, pierwsza kolumna to TWA. Separatory: przecinek, średnik, tab albo spacje.
+      </p>
+      <textarea id="polarInput" spellcheck="false"></textarea>
+      <button id="loadPolarBtn">Wczytaj polarę z pola tekstowego</button>
+      <div id="polarStatus" class="note"></div>
+    </section>
+  </main>
+
+  <script>
+    const POLAR_PROFILES = {
+      alvedro: {
+        label: 'Bavaria Cruiser 46 #401 · ALVEDRO II · ORC 2025 VPP',
+        source: 'weatherrouting.online #401, based on ORC 2025 VPP for ALVEDRO II, ESP7626, GPH 585.2',
+        data: `TWA/TWS,0,4,6,8,10,12,14,16,20,24
+40.4,0,3.21,4.61,5.71,6.46,6.90,7.12,7.24,7.30,7.24
+40.7,0,3.23,4.64,5.74,6.49,6.92,7.14,7.26,7.32,7.26
+41.2,0,3.27,4.67,5.77,6.52,6.96,7.17,7.29,7.36,7.30
+42.0,0,3.32,4.73,5.83,6.58,7.02,7.23,7.35,7.41,7.36
+43.6,0,3.43,4.85,5.95,6.70,7.13,7.34,7.46,7.52,7.48
+45.7,0,3.58,5.01,6.10,6.85,7.28,7.48,7.60,7.67,7.63
+52.0,0,4.02,5.48,6.57,7.30,7.72,7.91,8.02,8.10,8.09
+60.0,0,4.36,5.86,6.91,7.59,7.98,8.19,8.29,8.39,8.41
+75.0,0,4.62,6.14,7.16,7.81,8.20,8.46,8.63,8.82,8.93
+90.0,0,4.52,6.03,7.10,7.87,8.29,8.56,8.81,9.21,9.44
+110.0,0,4.35,6.02,7.33,8.14,8.63,9.02,9.34,9.77,10.13
+120.0,0,4.25,5.90,7.21,8.06,8.58,9.02,9.45,10.20,10.72
+135.0,0,3.73,5.28,6.61,7.62,8.26,8.73,9.18,10.11,11.29
+142.3,0,3.37,4.85,6.15,7.19,7.93,8.45,8.88,9.73,10.74
+146.2,0,3.22,4.64,5.90,6.96,7.75,8.30,8.72,9.53,10.44
+148.2,0,3.15,4.54,5.77,6.84,7.66,8.23,8.64,9.42,10.29
+150.0,0,3.08,4.44,5.66,6.71,7.58,8.16,8.57,9.33,10.15
+150.5,0,3.06,4.41,5.63,6.67,7.55,8.13,8.54,9.30,10.12
+152.8,0,2.97,4.29,5.48,6.51,7.41,7.98,8.41,9.18,9.96
+157.2,0,2.81,4.06,5.21,6.19,7.15,7.70,8.17,8.94,9.66
+160.3,0,2.69,3.89,5.01,5.97,6.96,7.50,8.00,8.77,9.45
+161.9,0,2.63,3.81,4.91,5.85,6.87,7.40,7.91,8.68,9.34`
+      },
+      nikea: {
+        label: 'Bavaria 46 Cruiser · NIKEA · ORC 2024 certificate',
+        source: 'ORC Club Certificate 0342000344Q, NIKEA GRE-1752, Bavaria 46 Cruiser, VPP 2024 1.00',
+        data: `TWA/TWS,0,6,8,10,12,14,16,20,24
+40.0,0,4.94,5.88,6.61,7.10,7.40,7.53,7.72,7.76
+52.0,0,5.38,6.50,7.30,7.81,8.13,8.31,8.46,8.49
+60.0,0,5.59,6.62,7.42,7.94,8.26,8.46,8.61,8.65
+75.0,0,5.93,6.93,7.72,8.24,8.58,8.78,9.06,9.34
+90.0,0,5.96,7.04,7.87,8.38,8.71,8.94,9.40,9.83
+110.0,0,5.93,7.24,8.06,8.56,8.98,9.34,10.09,10.95
+120.0,0,5.73,7.03,7.94,8.51,8.96,9.40,10.30,11.37
+135.0,0,5.06,6.33,7.30,7.95,8.47,9.00,10.10,11.29
+150.0,0,4.34,5.37,6.16,6.88,7.48,8.02,9.07,10.27
+178.0,0,4.68,5.73,6.71,7.25,7.66,7.87,8.61,9.36`
+      }
+    };
+
+    let polar = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function parsePolar(text) {
+      const lines = text
+        .trim()
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean);
+
+      if (lines.length < 3) {
+        throw new Error('Polara musi mieć nagłówek i co najmniej dwa wiersze danych.');
+      }
+
+      const splitLine = (line) => line.split(/[;,\t ]+/).map(cell => cell.trim()).filter(Boolean);
+      const header = splitLine(lines[0]);
+      const twsValues = header.slice(1).map(Number);
+
+      if (twsValues.length < 2 || twsValues.some(Number.isNaN)) {
+        throw new Error('Nie udało się odczytać wartości TWS z nagłówka polary.');
+      }
+
+      const twaValues = [];
+      const speeds = [];
+
+      for (const line of lines.slice(1)) {
+        const cells = splitLine(line);
+        if (cells.length !== twsValues.length + 1) {
+          throw new Error(`Nieprawidłowa liczba kolumn w wierszu: ${line}`);
+        }
+
+        const twa = Number(cells[0]);
+        const row = cells.slice(1).map(Number);
+
+        if (Number.isNaN(twa) || row.some(Number.isNaN)) {
+          throw new Error(`Nieprawidłowa liczba w wierszu: ${line}`);
+        }
+
+        twaValues.push(twa);
+        speeds.push(row);
+      }
+
+      assertStrictlyIncreasing(twsValues, 'TWS');
+      assertStrictlyIncreasing(twaValues, 'TWA');
+
+      return { twsValues, twaValues, speeds };
+    }
+
+    function assertStrictlyIncreasing(values, name) {
+      for (let i = 1; i < values.length; i += 1) {
+        if (values[i] <= values[i - 1]) {
+          throw new Error(`${name} musi być rosnące. Problem przy ${values[i - 1]} -> ${values[i]}.`);
+        }
+      }
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(Math.max(value, min), max);
+    }
+
+    function findBounds(values, value) {
+      const clamped = clamp(value, values[0], values[values.length - 1]);
+
+      for (let i = 0; i < values.length - 1; i += 1) {
+        if (clamped >= values[i] && clamped <= values[i + 1]) {
+          return { lowIndex: i, highIndex: i + 1, value: clamped };
+        }
+      }
+
+      const last = values.length - 1;
+      return { lowIndex: last - 1, highIndex: last, value: clamped };
+    }
+
+    function interpolateSpeed(polarData, tws, twa) {
+      const x = findBounds(polarData.twsValues, tws);
+      const y = findBounds(polarData.twaValues, Math.abs(twa));
+
+      const x1 = polarData.twsValues[x.lowIndex];
+      const x2 = polarData.twsValues[x.highIndex];
+      const y1 = polarData.twaValues[y.lowIndex];
+      const y2 = polarData.twaValues[y.highIndex];
+
+      const q11 = polarData.speeds[y.lowIndex][x.lowIndex];
+      const q21 = polarData.speeds[y.lowIndex][x.highIndex];
+      const q12 = polarData.speeds[y.highIndex][x.lowIndex];
+      const q22 = polarData.speeds[y.highIndex][x.highIndex];
+
+      const tx = x2 === x1 ? 0 : (x.value - x1) / (x2 - x1);
+      const ty = y2 === y1 ? 0 : (y.value - y1) / (y2 - y1);
+
+      return (
+        q11 * (1 - tx) * (1 - ty) +
+        q21 * tx * (1 - ty) +
+        q12 * (1 - tx) * ty +
+        q22 * tx * ty
+      );
+    }
+
+    function calculateVmg(speed, twa) {
+      return speed * Math.cos(toRadians(twa));
+    }
+
+    function toRadians(degrees) {
+      return degrees * Math.PI / 180;
+    }
+
+    function findOptimalAngles(polarData, tws, efficiency = 1) {
+      const minTwa = polarData.twaValues[0];
+      const maxTwa = polarData.twaValues[polarData.twaValues.length - 1];
+      const step = 0.5;
+      const result = {
+        maxSpeed: null,
+        upwindVmg: null,
+        downwindVmg: null
+      };
+
+      for (let twa = minTwa; twa <= maxTwa + 1e-9; twa += step) {
+        const speed = interpolateSpeed(polarData, tws, twa) * efficiency;
+        const vmg = calculateVmg(speed, twa);
+        const downwindVmg = -vmg;
+        const point = { twa, speed, vmg };
+
+        if (!result.maxSpeed || speed > result.maxSpeed.speed) {
+          result.maxSpeed = point;
+        }
+
+        // Upwind VMG is positive projection toward wind direction.
+        if (twa <= 90 && (!result.upwindVmg || vmg > result.upwindVmg.vmg)) {
+          result.upwindVmg = point;
+        }
+
+        // Downwind VMG is positive when moving away from wind direction.
+        if (twa >= 90 && (!result.downwindVmg || downwindVmg > -result.downwindVmg.vmg)) {
+          result.downwindVmg = point;
+        }
+      }
+
+      return result;
+    }
+
+    function formatNumber(value, decimals = 1) {
+      if (!Number.isFinite(value)) return '—';
+      return value.toFixed(decimals);
+    }
+
+    function getAdvice(tws, twa, targetSpeed, actualSpeed, performance) {
+      const messages = [];
+      const absTwa = Math.abs(twa);
+
+      if (absTwa < polar.twaValues[0]) {
+        messages.push(`TWA jest poniżej minimalnego kąta w polarze (${polar.twaValues[0]}°). Wynik został ograniczony do zakresu polary.`);
+      }
+
+      if (tws < polar.twsValues[0] || tws > polar.twsValues[polar.twsValues.length - 1]) {
+        messages.push(`TWS jest poza zakresem polary. Wynik został ograniczony do ${polar.twsValues[0]}–${polar.twsValues[polar.twsValues.length - 1]} kn.`);
+      }
+
+      if (Number.isFinite(performance)) {
+        if (performance >= 95) messages.push('Bardzo dobrze: jesteś blisko targetu z polary.');
+        else if (performance >= 85) messages.push('OK, ale jest margines: sprawdź trim, kurs i falę.');
+        else messages.push('Wyraźnie poniżej targetu: sprawdź trym, zafalowanie, prąd, brudny kadłub albo kalibrację instrumentów.');
+      } else {
+        messages.push(`Dla TWS ${formatNumber(tws)} kn i TWA ${formatNumber(twa)}° oczekiwana prędkość to około ${formatNumber(targetSpeed)} kn.`);
+      }
+
+      if (tws >= 18) messages.push('Safety note: przy TWS około 18+ kn warto obserwować heel i rozważyć reef, szczególnie cruisingowo.');
+      else if (tws >= 12) messages.push('Trim note: przy 12–18 kn zwykle zaczyna się flatten/depower: backstay, traveler, cunningham zależnie od heel.');
+      else if (tws <= 8) messages.push('Trim note: w słabym wietrze raczej power up: pełniejsze żagle i minimalne napięcia.');
+
+      return messages.join(' ');
+    }
+
+    function polarPoint(angleFromWind, speed, maxSpeed, center, radius) {
+      // Full 360° polar: 0° at top/upwind, 90° starboard/right, 180° downwind, 270° port/left.
+      const angle = toRadians(angleFromWind - 90);
+      const r = speed / maxSpeed * radius;
+      return {
+        x: center + Math.cos(angle) * r,
+        y: center + Math.sin(angle) * r
+      };
+    }
+
+    function mirroredTwa(angleFromWind) {
+      const normalized = ((angleFromWind % 360) + 360) % 360;
+      return normalized <= 180 ? normalized : 360 - normalized;
+    }
+
+    function svgEl(name, attributes = {}) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', name);
+      for (const [key, value] of Object.entries(attributes)) {
+        el.setAttribute(key, value);
+      }
+      return el;
+    }
+
+    function renderPolarChart(polarData, selectedTws, selectedTwa, efficiency = 1) {
+      const svg = $('polarChart');
+      const legend = $('polarLegend');
+      svg.innerHTML = '';
+      legend.innerHTML = '';
+
+      const size = 420;
+      const center = 210;
+      const radius = 176;
+      const maxSpeed = Math.max(...polarData.speeds.flat()) * Math.max(efficiency, 1);
+      const colors = ['#57c7ff', '#46d17d', '#ffd166', '#ff8fab', '#b79cff'];
+      const twsToDraw = pickRepresentativeTws(polarData.twsValues, selectedTws);
+
+      // Background speed rings: full circles.
+      const ringCount = 4;
+      for (let i = 1; i <= ringCount; i += 1) {
+        const ringSpeed = maxSpeed * i / ringCount;
+        const r = radius * i / ringCount;
+        svg.appendChild(svgEl('circle', {
+          cx: center,
+          cy: center,
+          r,
+          fill: 'none',
+          stroke: 'rgba(255,255,255,.13)',
+          'stroke-width': '1'
+        }));
+        svg.appendChild(svgEl('text', {
+          x: center + 6,
+          y: center - r + 4,
+          fill: 'rgba(237,246,255,.58)',
+          'font-size': '10'
+        })).textContent = `${formatNumber(ringSpeed, 1)} kn`;
+      }
+
+      // Angle spokes around full 360°. Labels show apparent polar angle from wind axis.
+      for (let angle = 0; angle < 360; angle += 30) {
+        const p = polarPoint(angle, maxSpeed, maxSpeed, center, radius);
+        svg.appendChild(svgEl('line', {
+          x1: center,
+          y1: center,
+          x2: p.x,
+          y2: p.y,
+          stroke: 'rgba(255,255,255,.13)',
+          'stroke-width': '1'
+        }));
+        const label = polarPoint(angle, maxSpeed * 1.08, maxSpeed, center, radius);
+        const text = svgEl('text', {
+          x: label.x,
+          y: label.y,
+          fill: 'rgba(237,246,255,.7)',
+          'font-size': '11',
+          'text-anchor': angle === 0 || angle === 180 ? 'middle' : (angle < 180 ? 'start' : 'end')
+        });
+        text.textContent = `${angle}°`;
+        svg.appendChild(text);
+      }
+
+      // TWS curves: mirror TWA across port/starboard to create a full 360° polar.
+      twsToDraw.forEach((tws, index) => {
+        const color = colors[index % colors.length];
+        const points = [];
+        for (let angle = 0; angle <= 360; angle += 2) {
+          const twa = mirroredTwa(angle);
+          const speed = interpolateSpeed(polarData, tws, twa) * efficiency;
+          const p = polarPoint(angle, speed, maxSpeed, center, radius);
+          points.push(`${p.x.toFixed(1)},${p.y.toFixed(1)}`);
+        }
+        svg.appendChild(svgEl('polyline', {
+          points: points.join(' '),
+          fill: 'none',
+          stroke: color,
+          'stroke-width': tws === selectedTws ? '3.2' : '2.2',
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+          opacity: tws === selectedTws ? '1' : '.82'
+        }));
+
+        const item = document.createElement('div');
+        item.className = 'legend-item';
+        item.innerHTML = `<span class="swatch" style="background:${color}"></span><span>${formatNumber(tws, 0)} kn TWS</span>`;
+        legend.appendChild(item);
+      });
+
+      // Selected point: show starboard-side TWA. Port side is symmetric and not separately selected yet.
+      const selectedSpeed = interpolateSpeed(polarData, selectedTws, selectedTwa) * efficiency;
+      const selected = polarPoint(selectedTwa, selectedSpeed, maxSpeed, center, radius);
+      svg.appendChild(svgEl('circle', {
+        cx: selected.x,
+        cy: selected.y,
+        r: '6',
+        fill: '#ffffff',
+        stroke: '#07111f',
+        'stroke-width': '3'
+      }));
+      const currentItem = document.createElement('div');
+      currentItem.className = 'legend-item';
+      currentItem.innerHTML = `<span class="swatch" style="background:#fff"></span><span>Current starboard TWA: ${formatNumber(selectedTwa, 1)}° / ${formatNumber(selectedSpeed, 2)} kn</span>`;
+      legend.appendChild(currentItem);
+    }
+
+    function pickRepresentativeTws(twsValues, selectedTws) {
+      const selected = findBounds(twsValues, selectedTws).value;
+      const picks = new Set([selected]);
+      const candidates = [8, 12, 15, 18, 24];
+      candidates.forEach(candidate => {
+        const closest = twsValues.reduce((best, value) => Math.abs(value - candidate) < Math.abs(best - candidate) ? value : best, twsValues[0]);
+        picks.add(closest);
+      });
+      return [...picks].sort((a, b) => a - b).slice(0, 5);
+    }
+
+    function renderVmgFinder() {
+      try {
+        if (!polar) setPolarProfile($('polarProfile').value);
+        const tws = Number($('vmgTws').value);
+        const efficiency = Number($('efficiency').value) / 100;
+        const goal = $('vmgGoal').value;
+
+        if (!Number.isFinite(tws) || tws < 0) throw new Error('Invalid VMG TWS');
+
+        const optimal = findOptimalAngles(polar, tws, efficiency);
+        const up = optimal.upwindVmg;
+        const down = optimal.downwindVmg;
+
+        const showUp = goal === 'upwind' || goal === 'both';
+        const showDown = goal === 'downwind' || goal === 'both';
+
+        $('vmgUpwindAngle').textContent = showUp && up ? formatNumber(up.twa, 1) : '—';
+        $('vmgUpwindDetails').textContent = showUp && up
+          ? `speed ${formatNumber(up.speed, 2)} kn · VMG ${formatNumber(up.vmg, 2)} kn`
+          : 'Change goal to show upwind result.';
+
+        $('vmgDownwindAngle').textContent = showDown && down ? formatNumber(down.twa, 1) : '—';
+        $('vmgDownwindDetails').textContent = showDown && down
+          ? `speed ${formatNumber(down.speed, 2)} kn · downwind VMG ${formatNumber(-down.vmg, 2)} kn`
+          : 'Change goal to show downwind result.';
+      } catch (error) {
+        $('vmgUpwindAngle').textContent = '—';
+        $('vmgDownwindAngle').textContent = '—';
+        $('vmgUpwindDetails').textContent = 'Enter a valid wind speed.';
+        $('vmgDownwindDetails').textContent = 'Enter a valid wind speed.';
+      }
+    }
+
+    function renderOptimalRows(optimal, mode) {
+      const rows = [];
+      const addRow = (key, label, vmgMode) => {
+        const item = optimal[key];
+        if (!item) return;
+        const displayVmg = vmgMode === 'downwind' ? -item.vmg : item.vmg;
+        rows.push(`
+          <tr>
+            <td>${label}</td>
+            <td>${formatNumber(item.twa)}°</td>
+            <td>${formatNumber(item.speed)} kn</td>
+            <td>${formatNumber(displayVmg)} kn</td>
+          </tr>
+        `);
+      };
+
+      if (mode === 'all' || mode === 'speed') addRow('maxSpeed', 'Max boat speed', 'speed');
+      if (mode === 'all' || mode === 'upwind') addRow('upwindVmg', 'Best upwind VMG', 'upwind');
+      if (mode === 'all' || mode === 'downwind') addRow('downwindVmg', 'Best downwind VMG', 'downwind');
+
+      $('optimalRows').innerHTML = rows.join('');
+    }
+
+    function calculate() {
+      hideError();
+
+      try {
+        if (!polar) setPolarProfile($('polarProfile').value);
+
+        const tws = Number($('tws').value);
+        const twa = Number($('twa').value);
+        const actualRaw = $('actualSpeed').value.trim();
+        const actualSpeed = actualRaw === '' ? NaN : Number(actualRaw);
+        const efficiency = Number($('efficiency').value) / 100;
+
+        if (!Number.isFinite(tws) || tws < 0) throw new Error('Podaj prawidłowy TWS.');
+        if (!Number.isFinite(twa) || twa < 0 || twa > 180) throw new Error('Podaj prawidłowy TWA w zakresie 0–180°.');
+        if (actualRaw !== '' && (!Number.isFinite(actualSpeed) || actualSpeed < 0)) throw new Error('Aktualna prędkość musi być liczbą dodatnią.');
+        if (!Number.isFinite(efficiency) || efficiency <= 0) throw new Error('Efficiency factor musi być dodatni.');
+
+        const targetSpeedRaw = interpolateSpeed(polar, tws, twa);
+        const targetSpeed = targetSpeedRaw * efficiency;
+        const vmg = calculateVmg(targetSpeed, twa);
+        const performance = Number.isFinite(actualSpeed) && targetSpeed > 0 ? actualSpeed / targetSpeed * 100 : NaN;
+        const optimal = findOptimalAngles(polar, tws, efficiency);
+
+        $('targetSpeed').textContent = formatNumber(targetSpeed, 2);
+        $('performance').textContent = Number.isFinite(performance) ? formatNumber(performance, 0) : '—';
+        $('vmg').textContent = formatNumber(vmg, 2);
+        $('advice').textContent = getAdvice(tws, twa, targetSpeed, actualSpeed, performance);
+
+        renderPolarChart(polar, tws, twa, efficiency);
+        renderOptimalRows(optimal, $('mode').value);
+        renderVmgFinder();
+      } catch (error) {
+        showError(error.message);
+      }
+    }
+
+    function loadPolarFromTextarea() {
+      hideError();
+      try {
+        polar = parsePolar($('polarInput').value);
+        $('polarStatus').textContent = `Wczytano polarę: ${polar.twaValues.length} wartości TWA × ${polar.twsValues.length} wartości TWS.`;
+        calculate();
+      } catch (error) {
+        showError(error.message);
+        $('polarStatus').textContent = 'Nie udało się wczytać polary.';
+      }
+    }
+
+    function setPolarProfile(profileKey) {
+      const profile = POLAR_PROFILES[profileKey] || POLAR_PROFILES.alvedro;
+      $('polarProfile').value = profileKey in POLAR_PROFILES ? profileKey : 'alvedro';
+      $('polarInput').value = profile.data;
+      polar = parsePolar(profile.data);
+      $('polarStatus').textContent = `${profile.label}. Source: ${profile.source}. Table: ${polar.twaValues.length} TWA × ${polar.twsValues.length} TWS.`;
+    }
+
+    function resetPolar() {
+      setPolarProfile($('polarProfile').value);
+      calculate();
+    }
+
+    function showError(message) {
+      $('error').textContent = message;
+      $('error').classList.remove('hidden');
+    }
+
+    function hideError() {
+      $('error').classList.add('hidden');
+      $('error').textContent = '';
+    }
+
+    $('calculateBtn').addEventListener('click', calculate);
+    $('loadPolarBtn').addEventListener('click', loadPolarFromTextarea);
+    $('resetBtn').addEventListener('click', resetPolar);
+    $('polarProfile').addEventListener('change', resetPolar);
+
+    ['tws', 'twa', 'actualSpeed', 'efficiency', 'mode'].forEach(id => {
+      $(id).addEventListener('input', calculate);
+      $(id).addEventListener('change', calculate);
+    });
+
+    $('tws').addEventListener('input', () => {
+      $('vmgTws').value = $('tws').value;
+      renderVmgFinder();
+    });
+
+    ['vmgTws', 'vmgGoal'].forEach(id => {
+      $(id).addEventListener('input', renderVmgFinder);
+      $(id).addEventListener('change', renderVmgFinder);
+    });
+
+    resetPolar();
+  </script>
+</body>
+</html>
