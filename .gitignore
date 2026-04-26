@@ -1,0 +1,43 @@
+# Build
+/node_modules/
+/.svelte-kit/
+/build/
+/.vercel/
+/dist/
+
+# Env
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# Worktrees
+.worktrees/
+
+# Playwright
+test-results/
+playwright-report/
+.playwright/
+e2e/.auth/
+
+# Temp files (rovodev)
+tmp_rovodev_*
+
+# E2E generated screenshots (regenerated via mockup-fidelity audit)
+e2e/screenshots/
+
+Screenshot 2026-04-24*
+*.png
