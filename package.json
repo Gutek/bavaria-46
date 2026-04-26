@@ -1,0 +1,11 @@
+{
+  "name": "bavaria-46-route-forecast",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Static Bavaria 46 speed predictor and route forecast tools.",
+  "scripts": {
+    "start": "npx http-server . -p 8000 -c-1",
+    "serve": "npx serve . -l 8000"
+  },
+  "devDependencies": {}
+}

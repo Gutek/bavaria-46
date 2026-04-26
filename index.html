@@ -29,7 +29,7 @@
     }
 
     main {
-      width: min(1120px, calc(100% - 28px));
+      width: min(1320px, calc(100% - 28px));
       margin: 0 auto;
       padding: 28px 0 48px;
     }
@@ -54,12 +54,31 @@
 
     .grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr;
       gap: 16px;
     }
 
-    @media (max-width: 820px) {
-      .grid { grid-template-columns: 1fr; }
+    .parameter-grid {
+      display: grid;
+      grid-template-columns: minmax(260px, 2fr) repeat(5, minmax(120px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+      max-width: 520px;
+    }
+
+    @media (max-width: 1180px) {
+      .parameter-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 760px) {
+      .parameter-grid, .action-row { grid-template-columns: 1fr; }
     }
 
     .card {
@@ -226,16 +245,29 @@
     th { color: var(--muted); background: rgba(255,255,255,.055); }
     tr:last-child td { border-bottom: 0; }
 
+    .results-layout {
+      display: grid;
+      grid-template-columns: minmax(360px, 520px) 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
     .polar-chart-wrap {
       margin: 16px 0;
       display: grid;
-      grid-template-columns: minmax(260px, 420px) 1fr;
+      grid-template-columns: 1fr;
       gap: 14px;
       align-items: center;
     }
 
-    @media (max-width: 760px) {
-      .polar-chart-wrap { grid-template-columns: 1fr; }
+    .results-side {
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+
+    @media (max-width: 980px) {
+      .results-layout { grid-template-columns: 1fr; }
     }
 
     .polar-chart {
@@ -311,44 +343,45 @@
     <section class="grid">
       <div class="card">
         <h2>Wejście</h2>
-        <label for="polarProfile">Polar profile</label>
-        <select id="polarProfile">
-          <option value="alvedro">Bavaria Cruiser 46 #401 · ALVEDRO II · ORC 2025 VPP</option>
-          <option value="nikea">Bavaria 46 Cruiser · NIKEA · ORC 2024 certificate</option>
-        </select>
-
-        <div class="row">
+        <div class="parameter-grid">
           <div>
-            <label for="tws">TWS · True Wind Speed [kn]</label>
+            <label for="polarProfile">Polar profile</label>
+            <select id="polarProfile">
+              <option value="alvedro">Bavaria Cruiser 46 #401 · ALVEDRO II · ORC 2025 VPP</option>
+              <option value="nikea">Bavaria 46 Cruiser · NIKEA · ORC 2024 certificate</option>
+            </select>
+          </div>
+          <div>
+            <label for="tws">TWS [kn]</label>
             <input id="tws" type="number" min="0" step="0.1" value="15" />
           </div>
           <div>
-            <label for="twa">TWA · True Wind Angle [°]</label>
+            <label for="twa">TWA [°]</label>
             <input id="twa" type="number" min="0" max="180" step="0.1" value="60" />
           </div>
-        </div>
-
-        <div class="row">
           <div>
-            <label for="actualSpeed">Aktualna prędkość, opcjonalnie [kn]</label>
+            <label for="actualSpeed">Actual speed [kn]</label>
             <input id="actualSpeed" type="number" min="0" step="0.1" placeholder="np. 7.2" />
           </div>
           <div>
-            <label for="efficiency">Efficiency factor [%]</label>
+            <label for="efficiency">Efficiency [%]</label>
             <input id="efficiency" type="number" min="1" max="150" step="1" value="100" />
+          </div>
+          <div>
+            <label for="mode">Optimal angle mode</label>
+            <select id="mode">
+              <option value="all">All</option>
+              <option value="speed">Max speed</option>
+              <option value="upwind">Best upwind VMG</option>
+              <option value="downwind">Best downwind VMG</option>
+            </select>
           </div>
         </div>
 
-        <label for="mode">Tryb optymalnego kąta</label>
-        <select id="mode">
-          <option value="all">Pokaż wszystkie: max speed + VMG up/down</option>
-          <option value="speed">Tylko maksymalna prędkość</option>
-          <option value="upwind">Tylko najlepszy VMG pod wiatr</option>
-          <option value="downwind">Tylko najlepszy VMG z wiatrem</option>
-        </select>
-
-        <button id="calculateBtn">Oblicz</button>
-        <button id="resetBtn" class="secondary">Przywróć wybrany profil ORC</button>
+        <div class="action-row">
+          <button id="calculateBtn">Oblicz</button>
+          <button id="resetBtn" class="secondary">Przywróć wybrany profil ORC</button>
+        </div>
 
         <div class="note">
           <strong>Źródło polary:</strong> wybierz jeden z dwóch profili: ALVEDRO II #401 / ORC 2025 VPP z weatherrouting.online albo NIKEA / ORC 2024 certificate.
@@ -375,57 +408,65 @@
             </div>
           </div>
 
-          <h3>360° spider web polar diagram</h3>
-          <div class="polar-chart-wrap">
-            <svg id="polarChart" class="polar-chart" viewBox="0 0 420 420" role="img" aria-label="Polar spider web diagram"></svg>
-            <div class="legend-list" id="polarLegend"></div>
-          </div>
-
-          <div class="vmg-finder">
-            <h3>VMG angle finder</h3>
-            <p class="small">Enter wind speed to find the optimal upwind/downwind angle for best VMG (Velocity Made Good).</p>
-            <div class="row">
-              <div>
-                <label for="vmgTws">Wind speed / TWS [kn]</label>
-                <input id="vmgTws" type="number" min="0" step="0.1" value="15" />
-              </div>
-              <div>
-                <label for="vmgGoal">Goal</label>
-                <select id="vmgGoal">
-                  <option value="upwind">Best upwind VMG</option>
-                  <option value="downwind">Best downwind VMG</option>
-                  <option value="both">Show both</option>
-                </select>
+          <div class="results-layout">
+            <div>
+              <h3>360° spider web polar diagram</h3>
+              <div class="polar-chart-wrap">
+                <svg id="polarChart" class="polar-chart" viewBox="0 0 420 420" role="img" aria-label="Polar spider web diagram"></svg>
+                <div class="legend-list" id="polarLegend"></div>
               </div>
             </div>
-            <div class="vmg-result-grid">
-              <div class="metric">
-                <div class="label">Optimal upwind</div>
-                <div class="value"><span id="vmgUpwindAngle">—</span> <span class="unit">°</span></div>
-                <div class="small" id="vmgUpwindDetails">—</div>
+
+            <div class="results-side">
+              <div class="vmg-finder">
+                <h3>VMG angle finder</h3>
+                <p class="small">Enter wind speed to find the optimal upwind/downwind angle for best VMG (Velocity Made Good).</p>
+                <div class="row">
+                  <div>
+                    <label for="vmgTws">Wind speed / TWS [kn]</label>
+                    <input id="vmgTws" type="number" min="0" step="0.1" value="15" />
+                  </div>
+                  <div>
+                    <label for="vmgGoal">Goal</label>
+                    <select id="vmgGoal">
+                      <option value="upwind">Best upwind VMG</option>
+                      <option value="downwind">Best downwind VMG</option>
+                      <option value="both">Show both</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="vmg-result-grid">
+                  <div class="metric">
+                    <div class="label">Optimal upwind</div>
+                    <div class="value"><span id="vmgUpwindAngle">—</span> <span class="unit">°</span></div>
+                    <div class="small" id="vmgUpwindDetails">—</div>
+                  </div>
+                  <div class="metric">
+                    <div class="label">Optimal downwind</div>
+                    <div class="value"><span id="vmgDownwindAngle">—</span> <span class="unit">°</span></div>
+                    <div class="small" id="vmgDownwindDetails">—</div>
+                  </div>
+                </div>
               </div>
-              <div class="metric">
-                <div class="label">Optimal downwind</div>
-                <div class="value"><span id="vmgDownwindAngle">—</span> <span class="unit">°</span></div>
-                <div class="small" id="vmgDownwindDetails">—</div>
+
+              <div>
+                <h3>Optimal angle table for dashboard TWS</h3>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Cel</th>
+                      <th>TWA</th>
+                      <th>Speed</th>
+                      <th>VMG</th>
+                    </tr>
+                  </thead>
+                  <tbody id="optimalRows"></tbody>
+                </table>
               </div>
+
+              <div id="advice" class="note"></div>
             </div>
           </div>
-
-          <h3>Optimal angle table for dashboard TWS</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Cel</th>
-                <th>TWA</th>
-                <th>Speed</th>
-                <th>VMG</th>
-              </tr>
-            </thead>
-            <tbody id="optimalRows"></tbody>
-          </table>
-
-          <div id="advice" class="note"></div>
         </div>
       </div>
     </section>
